@@ -1,39 +1,57 @@
-import { useState, useEffect } from 'react'
-import axios from 'axios'
-import './index.css' // Import tailwind and global styles instead of App.css
+import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
+import { AuthProvider, useAuth } from './contexts/AuthContext';
+import Login from './pages/Login';
+import AdminLayout from './layouts/AdminLayout';
+import SalesLayout from './layouts/SalesLayout';
+import CustomerLayout from './layouts/CustomerLayout';
+import ProtectedRoute from './components/ProtectedRoute';
+
+const RootRedirect = () => {
+  const { user, token, loading } = useAuth();
+  
+  if (loading) return null;
+  
+  if (!token || !user) return <Navigate to="/login" replace />;
+  
+  const roleId = Number(user.role_id);
+  if (roleId === 1) return <Navigate to="/admin" replace />;
+  if (roleId === 2) return <Navigate to="/sales" replace />;
+  if (roleId === 3) return <Navigate to="/customer" replace />;
+  
+  return <Navigate to="/login" replace />;
+};
 
 function App() {
-  const [apiStatus, setApiStatus] = useState('Checking API connection...')
-
-  useEffect(() => {
-    axios.get('/api/test')
-      .then(response => {
-        setApiStatus(response.data.message)
-      })
-      .catch(error => {
-        console.error('Error fetching API:', error)
-        setApiStatus('Failed to connect to API')
-      })
-  }, [])
-
   return (
-    <div className="min-h-screen bg-gray-100 flex items-center justify-center">
-      <div className="bg-white p-8 rounded-lg shadow-md max-w-md w-full">
-        <h1 className="text-3xl font-bold text-center text-blue-600 mb-6">Real Estate CRM</h1>
-        
-        <div className="mb-4">
-          <h2 className="text-xl font-semibold text-gray-800">API Status</h2>
-          <div className={`mt-2 p-4 rounded-md ${apiStatus.includes('working') ? 'bg-green-100 text-green-700' : 'bg-yellow-100 text-yellow-700'}`}>
-            {apiStatus}
-          </div>
-        </div>
-
-        <p className="text-sm text-gray-500 text-center mt-6">
-          Frontend (React + Vite) connected to Backend (CodeIgniter 4)
-        </p>
-      </div>
-    </div>
-  )
+    <AuthProvider>
+      <Router>
+        <Routes>
+          <Route path="/login" element={<Login />} />
+          
+          <Route path="/admin" element={
+            <ProtectedRoute allowedRoles={[1]}>
+              <AdminLayout />
+            </ProtectedRoute>
+          } />
+          
+          <Route path="/sales" element={
+            <ProtectedRoute allowedRoles={[2]}>
+              <SalesLayout />
+            </ProtectedRoute>
+          } />
+          
+          <Route path="/customer" element={
+            <ProtectedRoute allowedRoles={[3]}>
+              <CustomerLayout />
+            </ProtectedRoute>
+          } />
+          
+          <Route path="/" element={<RootRedirect />} />
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </Router>
+    </AuthProvider>
+  );
 }
 
-export default App
+export default App;
