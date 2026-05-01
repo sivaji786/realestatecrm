@@ -6,6 +6,14 @@ import SalesLayout from './layouts/SalesLayout';
 import CustomerLayout from './layouts/CustomerLayout';
 import ProtectedRoute from './components/ProtectedRoute';
 
+// Admin Pages
+import AdminDashboard from './pages/AdminDashboard';
+import AdminVentures from './pages/AdminVentures';
+import AdminVentureDetails from './pages/AdminVentureDetails';
+import AdminPlotDetails from './pages/AdminPlotDetails';
+import AdminUsers from './pages/AdminUsers';
+import AdminTransactions from './pages/AdminTransactions';
+
 const RootRedirect = () => {
   const { user, token, loading } = useAuth();
   
@@ -32,7 +40,14 @@ function App() {
             <ProtectedRoute allowedRoles={[1]}>
               <AdminLayout />
             </ProtectedRoute>
-          } />
+          }>
+            <Route index element={<AdminDashboard />} />
+            <Route path="ventures" element={<AdminVentures />} />
+            <Route path="ventures/:id" element={<AdminVentureDetails />} />
+            <Route path="plots/:id" element={<AdminPlotDetails />} />
+            <Route path="users" element={<AdminUsers />} />
+            <Route path="transactions" element={<AdminTransactions />} />
+          </Route>
           
           <Route path="/sales" element={
             <ProtectedRoute allowedRoles={[2]}>

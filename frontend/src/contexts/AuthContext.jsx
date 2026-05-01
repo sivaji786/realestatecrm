@@ -1,5 +1,5 @@
 import { createContext, useContext, useState, useEffect } from 'react';
-import axios from 'axios';
+import api from '../services/api';
 
 const AuthContext = createContext();
 
@@ -10,13 +10,6 @@ export const AuthProvider = ({ children }) => {
   const [token, setToken] = useState(localStorage.getItem('token') || null);
   const [loading, setLoading] = useState(true);
 
-  // Set default axios header if token exists
-  if (token) {
-    axios.defaults.headers.common['Authorization'] = `Bearer ${token}`;
-  } else {
-    delete axios.defaults.headers.common['Authorization'];
-  }
-
   useEffect(() => {
     const fetchUser = async () => {
       if (!token) {
@@ -25,7 +18,7 @@ export const AuthProvider = ({ children }) => {
       }
 
       try {
-        const response = await axios.get('/api/me');
+        const response = await api.get('/me');
         if (response.data.status === 'success') {
           setUser(response.data.user);
         } else {
@@ -33,7 +26,7 @@ export const AuthProvider = ({ children }) => {
         }
       } catch (error) {
         console.error("Error fetching user profile", error);
-        logout();
+        // Note: Global interceptor in api.js handles 401
       } finally {
         setLoading(false);
       }
@@ -43,7 +36,7 @@ export const AuthProvider = ({ children }) => {
   }, [token]);
 
   const login = async (email, password) => {
-    const response = await axios.post('/api/login', { email, password });
+    const response = await api.post('/login', { email, password });
     if (response.data.status === 'success') {
       const newToken = response.data.token;
       setToken(newToken);

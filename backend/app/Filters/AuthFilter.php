@@ -29,7 +29,20 @@ class AuthFilter implements FilterInterface
         }
 
         try {
-            JWT::decode($token, new Key($key, 'HS256'));
+            $decoded = JWT::decode($token, new Key($key, 'HS256'));
+            
+            // Inject user info into request so controllers can use it
+            $request->user = $decoded;
+
+            // Check roles if arguments are provided
+            if (!empty($arguments)) {
+                $roleId = (string) $decoded->role_id;
+                if (!in_array($roleId, $arguments)) {
+                    $response = service('response');
+                    return $response->setJSON(['status' => 'error', 'message' => 'Forbidden Access'])->setStatusCode(403);
+                }
+            }
+            
         } catch (Exception $ex) {
             $response = service('response');
             return $response->setJSON(['status' => 'error', 'message' => 'Invalid Token: ' . $ex->getMessage()])->setStatusCode(401);
